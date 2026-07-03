@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/*
+ * KaTeX embarque sa feuille de style et ses polices woff2. Vite hache les
+ * URLs de polices dans dist/assets, et Serwist les précache (voir
+ * serwist.config.ts, globPatterns). Résultat : rendu mathématique
+ * pixel-perfect en mode avion dès la première installation.
+ */
+@import "katex/dist/katex.min.css";
+
+/* ---- Thème Tailwind v4 (configuration CSS native, pas de tailwind.config.js) ---- */
+@theme {
+  --color-brand-50: oklch(0.97 0.02 240);
+  --color-brand-100: oklch(0.93 0.05 240);
+  --color-brand-400: oklch(0.7 0.15 240);
+  --color-brand-500: oklch(0.62 0.19 240);
+  --color-brand-600: oklch(0.54 0.19 240);
+  --color-brand-700: oklch(0.46 0.18 240);
+
+  --color-success-400: oklch(0.78 0.17 145);
+  --color-success-500: oklch(0.72 0.19 145);
+  --color-danger-400: oklch(0.7 0.2 25);
+  --color-danger-500: oklch(0.63 0.24 25);
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+  /*
+   * Police "dyslexie" : le commutateur d'accessibilité (useSettingsStore)
+   * pose data-a11y-font="dyslexic" sur <html>. Pour un déploiement réel,
+   * déposer OpenDyslexic-Regular.woff2 dans /public/fonts/, déclarer le
+   * @font-face ci-dessous, et Serwist la précachera automatiquement (même
+   * règle globPatterns que les polices KaTeX). En attendant, pile système
+   * lisible en repli.
+   */
+  --font-dyslexic: "OpenDyslexic", "Comic Sans MS", "Comic Neue", system-ui, sans-serif;
+
+  --radius-lg: 0.75rem;
+  --radius-md: 0.5rem;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html[data-a11y-font="dyslexic"] body {
+  font-family: var(--font-dyslexic);
+  letter-spacing: 0.02em;
+  line-height: 1.75;
+}
+
+html[data-a11y-contrast="high"] body {
+  --tw-bg-opacity: 1;
+  background: #000;
+  color: #fff;
+}
+
+body {
+  font-family: var(--font-sans);
+  @apply bg-slate-950 text-slate-50 antialiased;
+  /* Évite le "pull-to-refresh" accidentel en pleine question flash. */
+  overscroll-behavior-y: contain;
+}
+
+/* Le KaTeX inline hérite de la taille du conteneur ; on l'agrandit un peu
+   pour la lisibilité smartphone à bout de bras. */
+.katex {
+  font-size: 1.15em;
+}
+
+/* Ceinture et bretelles : même si un type="number" se glissait un jour dans
+   le code, aucune flèche d'incrémentation native ne doit apparaître. */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
