@@ -50,7 +50,12 @@ const serwist = new Serwist({
     // matcher le précache de l'app shell.
     ignoreURLParametersMatching: [/.*/],
   },
-  skipWaiting: true,
+  // PAS de skipWaiting automatique : un SW qui s'active au milieu d'une
+  // épreuve blanche remplacerait les chunks sous les pieds de l'élève. La
+  // nouvelle version attend ; l'app affiche une bannière « Mettre à jour »
+  // et ne déclenche l'activation (message SKIP_WAITING ci-dessous) que sur
+  // action de l'utilisateur, à un moment calme.
+  skipWaiting: false,
   clientsClaim: true,
   navigationPreload: false,
   runtimeCaching: [
@@ -100,6 +105,14 @@ const serwist = new Serwist({
       },
     ],
   },
+});
+
+// Activation à la demande : envoyé par l'app quand l'utilisateur accepte la
+// mise à jour (voir src/state/useUpdateStore.ts).
+self.addEventListener("message", (event) => {
+  if ((event.data as { type?: string } | null)?.type === "SKIP_WAITING") {
+    void self.skipWaiting();
+  }
 });
 
 serwist.addEventListeners();

@@ -4,6 +4,7 @@ import { useProfileStore } from "@/state/useProfileStore";
 import { useSettingsStore } from "@/state/useSettingsStore";
 import { OnboardingScreen } from "@/pages/OnboardingScreen";
 import { HomePage } from "@/pages/HomePage";
+import { UpdateToast } from "@/components/UpdateToast";
 
 /*
  * Code-splitting par niveau : chaque import() ci-dessous devient un chunk
@@ -44,15 +45,18 @@ export default function App() {
   if (!profile) return <OnboardingScreen />;
 
   return (
-    <Suspense fallback={<SplashFallback />}>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/3e/*" element={<LevelTroisieme />} />
-        <Route path="/4e/*" element={<LevelQuatrieme />} />
-        <Route path="/5e/*" element={<LevelCinquieme />} />
-        <Route path="/6e/*" element={<LevelSixieme />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
+    <>
+      <Suspense fallback={<SplashFallback />}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/3e/*" element={<LevelTroisieme />} />
+          <Route path="/4e/*" element={<LevelQuatrieme />} />
+          <Route path="/5e/*" element={<LevelCinquieme />} />
+          <Route path="/6e/*" element={<LevelSixieme />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+      <UpdateToast />
+    </>
   );
 }

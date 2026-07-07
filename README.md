@@ -103,18 +103,59 @@ interception. Le suivi professeur repose sur le couple (code classe, pseudo).
   `<html>`), lecture audio des énoncés par `window.speechSynthesis` (zéro
   fichier audio), MathML émis par KaTeX pour les lecteurs d'écran.
 
-## Les 5 typologies (DNB session 2026)
+## Les typologies (calibrées sur le corpus réel DNB 2026)
 
-Épreuve : 20 min, 6 points, sans calculatrice. Générateurs seedés — le couple
-`(exoId, seed)` du log permet de re-générer exactement la question vue.
+13 générateurs seedés, calibrés sur les 63 questions des 7 sujets 2026
+(cf. `docs/recherche-automatismes-dnb-2026.md`). Le couple `(exoId, seed)`
+du log permet de re-générer exactement la question vue. Deux modes de
+réponse comme à l'épreuve : saisie libre (inputmode strict) et QCM à
+4 propositions dont les distracteurs encodent les erreurs types.
 
-| exoId | Typologie |
-|---|---|
-| `3e.ecriture-scientifique` | Écriture scientifique (mantisse + exposant) |
-| `3e.calcul-fractions` | Somme/produit de fractions, forme irréductible |
-| `3e.pourcentages` | Appliquer un %, évolutions, taux d'évolution |
-| `3e.puissances` | Puissances de 10, exposants relatifs |
-| `3e.equations-flash` | Équations du 1er degré à résolution mentale |
+| exoId | Typologie | Barème épreuve |
+|---|---|---|
+| `3e.statistiques` | Médiane / moyenne d'une petite série | 0,5 pt |
+| `3e.probabilites` | Équiprobabilité (saisie fraction ou QCM) | 0,5 pt |
+| `3e.ecriture-scientifique` | Notation scientifique (mantisse + exposant) | 0,5 pt |
+| `3e.perimetres-aires-volumes` | Périmètre, aire, volume | 0,5 pt |
+| `3e.arithmetique` | Critères de divisibilité, diviseurs (QCM) | 0,5 pt |
+| `3e.conversions` | Durées, volumes, longueurs | 0,5 pt |
+| `3e.pourcentages` | % (biaisé « réduction de 10 % », 4 sujets réels/5) | 1 pt |
+| `3e.calcul-fractions` | Somme/produit de fractions, forme irréductible | 1 pt |
+| `3e.equations-flash` | Équations du 1er degré | 1 pt |
+| `3e.calcul-litteral` | Développer / factoriser (QCM) | 1 pt |
+| `3e.trigonometrie` | Rapport du cosinus, 3e angle d'un triangle | 1 pt |
+| `3e.grandeurs` | Vitesse / distance / durée | 1 pt |
+| `3e.puissances` | Puissances de 10 (entraînement libre seulement) | — |
+
+**Épreuve blanche** (`/3e/epreuve`) : format exact du DNB — 9 questions
+(6 × 0,5 pt + 3 × 1 pt), 20 minutes chrono, notée sur 6, aucune correction
+avant la fin. **Entraînement libre** (`/3e/automatismes`) : correction
+immédiate, toutes typologies.
+
+## Tests
+
+`npm test` — tests de propriétés du moteur : chaque générateur est rejoué
+sur 500 seeds (réponse canonique acceptée par `check()`, QCM à 4
+propositions uniques, fractions irréductibles, déterminisme du replay,
+format d'épreuve 9 questions / 6 points).
+
+## Mise à jour de l'application
+
+Le SW est buildé avec `skipWaiting: false` : une nouvelle version ne
+s'active JAMAIS au milieu d'une session. L'app affiche une bannière
+« Mettre à jour » (`UpdateToast`), l'activation et le rechargement ne se
+font que sur action de l'utilisateur.
+
+## Feuille de route
+
+- **Backend d'ingestion** (`POST /api/sync/events`, dédoublonnage sur
+  `event.id` + reducer identique au client) : nécessaire pour le suivi
+  prof à l'échelle réelle du déploiement — 7 classes de 3e (~200 élèves),
+  où un relevé par QR code individuel ne tient pas. La file Background
+  Sync côté client est déjà en place et pointe dessus.
+- Générateurs à support visuel (lecture graphique, repérage) : 3 questions
+  sur 63 dans le corpus, nécessite un générateur SVG.
+- Ouverture des niveaux 6e/5e/4e (chunks déjà séparés).
 
 ## Développement
 

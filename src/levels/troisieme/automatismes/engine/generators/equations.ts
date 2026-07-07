@@ -11,6 +11,8 @@ export const equations: ExerciseGenerator = {
   exoId: "3e.equations-flash",
   title: "Équations flash",
   skill: "Résoudre mentalement une équation du premier degré",
+  points: 1,
+  examEligible: true,
   generate(rng, seed): GeneratedExercise {
     const variant = rng.pick(["add", "mul", "affine"] as const);
 
@@ -52,6 +54,8 @@ export const equations: ExerciseGenerator = {
       instruction: "Résoudre l'équation :",
       statementLatex: equationLatex,
       statementSpeech: `Résoudre l'équation : ${equationSpeech}. Que vaut x ?`,
+      answerMode: "input",
+      choices: [],
       fields: [{ key: "x", label: "Solution", kind: "relative", prefixLatex: "x =" }],
       expected: { x: String(solution) },
       solutionLatex: `${equationLatex} \\iff x = ${solution}`,

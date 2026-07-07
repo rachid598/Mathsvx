@@ -15,6 +15,8 @@ export const fractions: ExerciseGenerator = {
   exoId: "3e.calcul-fractions",
   title: "Calcul de fractions",
   skill: "Additionner et multiplier des fractions, forme irréductible",
+  points: 1,
+  examEligible: true,
   generate(rng, seed): GeneratedExercise {
     const variant = rng.pick(["sum-same-den", "sum-multiple-den", "product"] as const);
 
@@ -70,6 +72,8 @@ export const fractions: ExerciseGenerator = {
       instruction: "Calculer et donner le résultat sous forme irréductible :",
       statementLatex: `\\dfrac{${n1}}{${d1}} ${opLatex} \\dfrac{${n2}}{${d2}}`,
       statementSpeech: `Calculer ${n1} sur ${d1}, ${opSpeech} ${n2} sur ${d2}. Donner le résultat sous forme de fraction irréductible.`,
+      answerMode: "input",
+      choices: [],
       fields: [
         { key: "num", label: "Numérateur", kind: "relative" },
         { key: "den", label: "Dénominateur", kind: "integer" },

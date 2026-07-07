@@ -10,6 +10,10 @@ export const puissances: ExerciseGenerator = {
   exoId: "3e.puissances",
   title: "Puissances de 10",
   skill: "Manipuler les puissances de 10 à exposants relatifs",
+  points: 0.5,
+  // Jamais tombé tel quel dans les sujets réels 2026 : prérequis de la
+  // notation scientifique, maintenu en entraînement libre uniquement.
+  examEligible: false,
   generate(rng, seed): GeneratedExercise {
     const variant = rng.pick(["product", "quotient", "power"] as const);
 
@@ -49,6 +53,8 @@ export const puissances: ExerciseGenerator = {
       instruction: "Compléter l'exposant :",
       statementLatex: `${opLatex} = 10^{n}`,
       statementSpeech: `${opSpeech}, égale dix puissance n. Que vaut n ?`,
+      answerMode: "input",
+      choices: [],
       fields: [{ key: "exponent", label: "Exposant n", kind: "relative", prefixLatex: "n =" }],
       expected: { exponent: String(expected) },
       solutionLatex: `${opLatex} = 10^{${expected}}`,

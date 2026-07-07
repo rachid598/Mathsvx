@@ -5,20 +5,41 @@ import { fractions } from "./generators/fractions";
 import { pourcentages } from "./generators/pourcentages";
 import { puissances } from "./generators/puissances";
 import { equations } from "./generators/equations";
+import { statistiques } from "./generators/statistiques";
+import { probabilites } from "./generators/probabilites";
+import { trigonometrie } from "./generators/trigonometrie";
+import { grandeurs } from "./generators/grandeurs";
+import { perimetresAiresVolumes } from "./generators/perimetresAiresVolumes";
+import { calculLitteral } from "./generators/calculLitteral";
+import { arithmetique } from "./generators/arithmetique";
+import { conversions } from "./generators/conversions";
 
 /**
- * Les 5 typologies les plus récurrentes des automatismes DNB session 2026
- * (sujets 0 A & B + liste indicative Éduscol + annales Métropole / Centres
- * étrangers / Amérique du Nord). L'épreuve : 20 min, 6 points, sans
- * calculatrice — d'où des générateurs calibrés "calcul mental".
+ * Typologies calibrées sur le corpus exhaustif des sujets 2026 (7 sujets,
+ * 63 questions — cf. docs/recherche-automatismes-dnb-2026.md). L'épreuve
+ * réelle : 9 questions, 6 points, 20 min, sans calculatrice, panachage
+ * réponse libre / QCM.
  */
 export const GENERATORS_3E: readonly ExerciseGenerator[] = [
-  ecritureScientifique,
-  fractions,
+  statistiques,
+  probabilites,
   pourcentages,
-  puissances,
+  ecritureScientifique,
+  trigonometrie,
+  grandeurs,
+  perimetresAiresVolumes,
+  fractions,
   equations,
+  calculLitteral,
+  arithmetique,
+  conversions,
+  puissances, // entraînement libre uniquement (examEligible: false)
 ];
+
+/** Vivier « questions à 0,5 point » de l'épreuve blanche. */
+const EXAM_POOL_HALF = GENERATORS_3E.filter((g) => g.examEligible && g.points === 0.5);
+/** Vivier « questions à 1 point » de l'épreuve blanche. */
+const EXAM_POOL_FULL = GENERATORS_3E.filter((g) => g.examEligible && g.points === 1);
 
 /** Tire un exercice frais d'un générateur donné (seed aléatoire). */
 export function generateExercise(generator: ExerciseGenerator): GeneratedExercise {
@@ -33,17 +54,47 @@ export function replayExercise(exoId: string, seed: string): GeneratedExercise |
   return generator.generate(createRng(`${exoId}:${seed}`), seed);
 }
 
-/** Session mélangée : alterne les typologies comme dans l'épreuve réelle. */
+function shuffle<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j]!, items[i]!];
+  }
+  return items;
+}
+
+/** Session d'entraînement libre : toutes les typologies tournent. */
 export function buildSession(length: number): GeneratedExercise[] {
   const out: GeneratedExercise[] = [];
   for (let i = 0; i < length; i++) {
     const generator = GENERATORS_3E[i % GENERATORS_3E.length]!;
     out.push(generateExercise(generator));
   }
-  // Fisher-Yates — l'ordre des typologies varie d'une session à l'autre.
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
+  return shuffle(out);
+}
+
+export interface ExamQuestion {
+  exercise: GeneratedExercise;
+  /** Barème de la question (l'épreuve réelle panache 0,5 et 1 point). */
+  points: 0.5 | 1;
+}
+
+export const EXAM_LENGTH = 9;
+export const EXAM_TOTAL_POINTS = 6;
+export const EXAM_DURATION_MS = 20 * 60 * 1000;
+
+/**
+ * Épreuve blanche au format exact du DNB : 9 questions / 6 points =
+ * 6 questions à 0,5 pt (une par typologie du vivier) + 3 questions à 1 pt
+ * tirées parmi les 6 typologies « lourdes ». Ordre mélangé comme dans les
+ * sujets réels.
+ */
+export function buildExamSession(): ExamQuestion[] {
+  const half = EXAM_POOL_HALF.map((g) => ({
+    exercise: generateExercise(g),
+    points: g.points,
+  }));
+  const full = shuffle([...EXAM_POOL_FULL])
+    .slice(0, 3)
+    .map((g) => ({ exercise: generateExercise(g), points: g.points }));
+  return shuffle([...half, ...full]);
 }

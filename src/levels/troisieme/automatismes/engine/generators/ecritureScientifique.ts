@@ -15,6 +15,8 @@ export const ecritureScientifique: ExerciseGenerator = {
   exoId: "3e.ecriture-scientifique",
   title: "Écriture scientifique",
   skill: "Utiliser les puissances de 10 et la notation scientifique",
+  points: 0.5,
+  examEligible: true,
   generate(rng, seed): GeneratedExercise {
     // Mantisse à 2 ou 3 chiffres significatifs, ex : 5,43 ou 7,2.
     const digits = rng.bool()
@@ -37,6 +39,8 @@ export const ecritureScientifique: ExerciseGenerator = {
       instruction: "Donner l'écriture scientifique :",
       statementLatex: `${valueLatex} = a \\times 10^{n}`,
       statementSpeech: `Donner l'écriture scientifique de ${valueSpeech}, sous la forme a fois dix puissance n. Quelle est la valeur de a, et celle de n ?`,
+      answerMode: "input",
+      choices: [],
       fields: [
         { key: "mantissa", label: "Nombre a", kind: "decimal", prefixLatex: "a =" },
         { key: "exponent", label: "Exposant n", kind: "relative", prefixLatex: "n =" },

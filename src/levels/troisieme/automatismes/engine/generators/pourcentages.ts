@@ -14,8 +14,19 @@ export const pourcentages: ExerciseGenerator = {
   exoId: "3e.pourcentages",
   title: "Pourcentages",
   skill: "Appliquer un pourcentage, calculer une évolution",
+  points: 1,
+  examEligible: true,
   generate(rng, seed): GeneratedExercise {
-    const variant = rng.pick(["apply", "increase", "decrease", "rate"] as const);
+    // "reduction10" pondérée double : la « réduction de 10 % » est tombée
+    // dans 4 des 5 sujets réels 2026 (cf. docs/recherche-automatismes).
+    const variant = rng.pick([
+      "apply",
+      "reduction10",
+      "reduction10",
+      "increase",
+      "decrease",
+      "rate",
+    ] as const);
 
     let instruction: string;
     let statementLatex: string;
@@ -37,10 +48,14 @@ export const pourcentages: ExerciseGenerator = {
         break;
       }
       case "increase":
-      case "decrease": {
+      case "decrease":
+      case "reduction10": {
         const up = variant === "increase";
-        const pct = rng.pick([5, 10, 20, 25, 50]);
-        const base = rng.pick([40, 60, 80, 120, 200]);
+        const pct = variant === "reduction10" ? 10 : rng.pick([5, 10, 20, 25, 50]);
+        const base =
+          variant === "reduction10"
+            ? rng.pick([45, 60, 80, 120, 200, 800]) // valeurs des sujets réels
+            : rng.pick([40, 60, 80, 120, 200]);
         const coeff = up ? 1 + pct / 100 : 1 - pct / 100;
         expected = Number((base * coeff).toPrecision(12));
         const verb = up ? "augmente" : "diminue";
@@ -72,6 +87,8 @@ export const pourcentages: ExerciseGenerator = {
       instruction,
       statementLatex,
       statementSpeech,
+      answerMode: "input",
+      choices: [],
       fields: [{ key: "result", label: fieldLabel, kind: "decimal" }],
       expected: { result: String(expected).replace(".", ",") },
       solutionLatex,

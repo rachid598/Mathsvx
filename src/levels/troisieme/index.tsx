@@ -1,7 +1,8 @@
 import { Link, Route, Routes } from "react-router-dom";
-import { ArrowLeft, ChevronRight, Zap } from "lucide-react";
+import { ArrowLeft, ChevronRight, GraduationCap, Zap } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { AutomatismesModule } from "./automatismes/AutomatismesModule";
+import { ExamModule } from "./automatismes/ExamModule";
 import { GENERATORS_3E } from "./automatismes/engine/registry";
 
 /**
@@ -14,6 +15,7 @@ export default function LevelTroisieme() {
     <Routes>
       <Route index element={<TroisiemeHome />} />
       <Route path="automatismes" element={<AutomatismesModule />} />
+      <Route path="epreuve" element={<ExamModule />} />
     </Routes>
   );
 }
@@ -42,12 +44,29 @@ function TroisiemeHome() {
               <Zap className="size-6 text-brand-400" />
             </div>
             <div className="flex-1">
-              <h2 className="font-semibold">Automatismes</h2>
+              <h2 className="font-semibold">Entraînement libre</h2>
               <p className="text-xs text-slate-400">
-                Questions flash • 20 min, 6 points, sans calculatrice
+                Questions flash en continu, correction immédiate
               </p>
             </div>
             <ChevronRight className="size-5 text-brand-400" />
+          </CardContent>
+        </Card>
+      </Link>
+
+      <Link to="epreuve" className="group">
+        <Card className="transition-colors group-hover:border-brand-500/60">
+          <CardContent className="flex items-center gap-4 p-4">
+            <div className="rounded-md bg-success-500/15 p-2.5">
+              <GraduationCap className="size-6 text-success-400" />
+            </div>
+            <div className="flex-1">
+              <h2 className="font-semibold">Épreuve blanche</h2>
+              <p className="text-xs text-slate-400">
+                Format Brevet : 9 questions • 20 min • notée sur 6
+              </p>
+            </div>
+            <ChevronRight className="size-5 text-success-400" />
           </CardContent>
         </Card>
       </Link>

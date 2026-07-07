@@ -8,6 +8,26 @@
  */
 @import "katex/dist/katex.min.css";
 
+/*
+ * OpenDyslexic (licence libre, ~16 Ko/graisse en woff) — servie depuis
+ * /public/fonts et donc précachée par Serwist comme les polices KaTeX :
+ * le commutateur d'accessibilité fonctionne aussi en mode avion.
+ */
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/OpenDyslexic-Regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/OpenDyslexic-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ---- Thème Tailwind v4 (configuration CSS native, pas de tailwind.config.js) ---- */
 @theme {
   --color-brand-50: oklch(0.97 0.02 240);
@@ -24,14 +44,8 @@
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
-  /*
-   * Police "dyslexie" : le commutateur d'accessibilité (useSettingsStore)
-   * pose data-a11y-font="dyslexic" sur <html>. Pour un déploiement réel,
-   * déposer OpenDyslexic-Regular.woff2 dans /public/fonts/, déclarer le
-   * @font-face ci-dessous, et Serwist la précachera automatiquement (même
-   * règle globPatterns que les polices KaTeX). En attendant, pile système
-   * lisible en repli.
-   */
+  /* Police "dyslexie" : le commutateur d'accessibilité (useSettingsStore)
+     pose data-a11y-font="dyslexic" sur <html>. */
   --font-dyslexic: "OpenDyslexic", "Comic Sans MS", "Comic Neue", system-ui, sans-serif;
 
   --radius-lg: 0.75rem;
