@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { AppEvent } from "@/core/types/events";
 import type { AnonymousProfile, AccessibilitySettings } from "@/core/types/profile";
+import type { TeacherScan } from "@/core/types/teacher";
 
 interface MathsVXSchema extends DBSchema {
   events: {
@@ -16,26 +17,37 @@ interface MathsVXSchema extends DBSchema {
     key: string;
     value: AccessibilitySettings;
   };
+  /** Mode professeur : instantanés d'élèves scannés par QR code, clé =
+   *  "classe/pseudonyme" (un re-scan écrase par un instantané plus récent). */
+  teacherScans: {
+    key: string;
+    value: TeacherScan;
+  };
 }
 
 const DB_NAME = "mathsvx-db";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<MathsVXSchema>> | null = null;
 
 export function getDb(): Promise<IDBPDatabase<MathsVXSchema>> {
   dbPromise ??= openDB<MathsVXSchema>(DB_NAME, DB_VERSION, {
-    upgrade(db) {
-      const events = db.createObjectStore("events", { keyPath: "id" });
-      // NB : les index IndexedDB ignorent silencieusement les clés `null`,
-      // ce qui rendrait un index "by-syncedAt" piégeux pour retrouver les
-      // événements en attente. On scanne `by-createdAt` et on filtre en
-      // mémoire (voir eventLog.ts#getUnsyncedEvents) — trivial à l'échelle
-      // d'un élève (quelques milliers d'événements max).
-      events.createIndex("by-createdAt", "createdAt");
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        const events = db.createObjectStore("events", { keyPath: "id" });
+        // NB : les index IndexedDB ignorent silencieusement les clés `null`,
+        // ce qui rendrait un index "by-syncedAt" piégeux pour retrouver les
+        // événements en attente. On scanne `by-createdAt` et on filtre en
+        // mémoire (voir eventLog.ts#getUnsyncedEvents) — trivial à l'échelle
+        // d'un élève (quelques milliers d'événements max).
+        events.createIndex("by-createdAt", "createdAt");
 
-      db.createObjectStore("profile");
-      db.createObjectStore("settings");
+        db.createObjectStore("profile");
+        db.createObjectStore("settings");
+      }
+      if (oldVersion < 2) {
+        db.createObjectStore("teacherScans");
+      }
     },
   });
   return dbPromise;

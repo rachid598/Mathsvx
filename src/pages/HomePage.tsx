@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ChevronRight, Settings2 } from "lucide-react";
+import { ChevronRight, QrCode, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -66,6 +66,27 @@ export function HomePage() {
           ),
         )}
       </section>
+
+      <Link to="/partage" className="group">
+        <Card className="transition-colors group-hover:border-brand-500/60">
+          <CardContent className="flex items-center gap-4 p-4">
+            <QrCode className="size-5 text-brand-400" />
+            <div className="flex-1">
+              <h2 className="text-sm font-semibold">Montrer mes résultats</h2>
+              <p className="text-xs text-slate-400">
+                QR code à faire scanner par ton professeur
+              </p>
+            </div>
+            <ChevronRight className="size-5 text-brand-400" />
+          </CardContent>
+        </Card>
+      </Link>
+
+      <footer className="mt-auto pt-4 text-center">
+        <Link to="/prof" className="text-xs text-slate-600 hover:text-slate-400">
+          Mode professeur
+        </Link>
+      </footer>
     </main>
   );
 }

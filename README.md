@@ -146,13 +146,27 @@ s'active JAMAIS au milieu d'une session. L'app affiche une bannière
 « Mettre à jour » (`UpdateToast`), l'activation et le rechargement ne se
 font que sur action de l'utilisateur.
 
+## Suivi professeur par QR code (sans serveur)
+
+Chaque professeur gère ses classes sur son propre appareil :
+
+- **Élève** (`/partage`) : écran « Montrer mes résultats » — QR code généré
+  localement contenant un instantané des stats agrégées (pseudonyme, code
+  classe, compteurs par typologie ; aucune DCP). Format `MVX1:` versionné
+  et validé (`core/types/teacher.ts`).
+- **Professeur** (`/prof`) : scanner caméra (jsQR, offline, tous
+  navigateurs) + tableau de bord par classe (taux de réussite, point
+  faible par élève) + export CSV pour le carnet de notes. Un re-scan
+  remplace l'instantané précédent (les stats élève étant cumulatives, le
+  scan est idempotent par nature). Chunk lazy : le code prof n'est jamais
+  téléchargé par un élève.
+
 ## Feuille de route
 
 - **Backend d'ingestion** (`POST /api/sync/events`, dédoublonnage sur
-  `event.id` + reducer identique au client) : nécessaire pour le suivi
-  prof à l'échelle réelle du déploiement — 7 classes de 3e (~200 élèves),
-  où un relevé par QR code individuel ne tient pas. La file Background
-  Sync côté client est déjà en place et pointe dessus.
+  `event.id` + reducer identique au client) : optionnel — utile si l'on
+  veut un jour un suivi longitudinal centralisé ; la file Background Sync
+  côté client est déjà en place et pointe dessus.
 - Générateurs à support visuel (lecture graphique, repérage) : 3 questions
   sur 63 dans le corpus, nécessite un générateur SVG.
 - Ouverture des niveaux 6e/5e/4e (chunks déjà séparés).

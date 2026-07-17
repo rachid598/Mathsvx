@@ -18,5 +18,5 @@
       "@/*": ["src/*"]
     }
   },
-  "include": ["src/sw.ts", "src/core/types"]
+  "include": ["src/sw.ts"]
 }

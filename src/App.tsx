@@ -15,6 +15,10 @@ const LevelTroisieme = lazy(() => import("@/levels/troisieme"));
 const LevelQuatrieme = lazy(() => import("@/levels/quatrieme"));
 const LevelCinquieme = lazy(() => import("@/levels/cinquieme"));
 const LevelSixieme = lazy(() => import("@/levels/sixieme"));
+// Chunks séparés aussi pour le partage (lib QR) et le mode prof (caméra,
+// jsQR) : un élève qui s'entraîne ne télécharge ni l'un ni l'autre.
+const ShareResultsPage = lazy(() => import("@/pages/ShareResultsPage"));
+const TeacherModule = lazy(() => import("@/features/teacher"));
 
 function SplashFallback() {
   return (
@@ -53,6 +57,8 @@ export default function App() {
           <Route path="/4e/*" element={<LevelQuatrieme />} />
           <Route path="/5e/*" element={<LevelCinquieme />} />
           <Route path="/6e/*" element={<LevelSixieme />} />
+          <Route path="/partage" element={<ShareResultsPage />} />
+          <Route path="/prof/*" element={<TeacherModule />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
