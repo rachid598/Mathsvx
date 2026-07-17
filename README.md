@@ -105,11 +105,12 @@ interception. Le suivi professeur repose sur le couple (code classe, pseudo).
 
 ## Les typologies (calibrées sur le corpus réel DNB 2026)
 
-13 générateurs seedés, calibrés sur les 63 questions des 7 sujets 2026
-(cf. `docs/recherche-automatismes-dnb-2026.md`). Le couple `(exoId, seed)`
-du log permet de re-générer exactement la question vue. Deux modes de
-réponse comme à l'épreuve : saisie libre (inputmode strict) et QCM à
-4 propositions dont les distracteurs encodent les erreurs types.
+17 générateurs seedés, calibrés sur les 63 questions des 7 sujets 2026
+(cf. `docs/recherche-automatismes-dnb-2026.md`) et complétés par les items
+du carnet d'automatismes officiel (liste indicative Éduscol). Le couple
+`(exoId, seed)` du log permet de re-générer exactement la question vue.
+Deux modes de réponse comme à l'épreuve : saisie libre (inputmode strict)
+et QCM à 4 propositions dont les distracteurs encodent les erreurs types.
 
 | exoId | Typologie | Barème épreuve |
 |---|---|---|
@@ -119,12 +120,16 @@ réponse comme à l'épreuve : saisie libre (inputmode strict) et QCM à
 | `3e.perimetres-aires-volumes` | Périmètre, aire, volume | 0,5 pt |
 | `3e.arithmetique` | Critères de divisibilité, diviseurs (QCM) | 0,5 pt |
 | `3e.conversions` | Durées, volumes, longueurs | 0,5 pt |
+| `3e.relatifs` | Calcul avec relatifs, y compris décimaux | 0,5 pt |
+| `3e.carres` | Carrés des entiers de 1 à 12 | 0,5 pt |
+| `3e.fractions-decimaux` | Fraction ↔ décimal, fraction d'un nombre, % simples | 0,5 pt |
 | `3e.pourcentages` | % (biaisé « réduction de 10 % », 4 sujets réels/5) | 1 pt |
 | `3e.calcul-fractions` | Somme/produit de fractions, forme irréductible | 1 pt |
 | `3e.equations-flash` | Équations du 1er degré | 1 pt |
 | `3e.calcul-litteral` | Développer / factoriser (QCM) | 1 pt |
 | `3e.trigonometrie` | Rapport du cosinus, 3e angle d'un triangle | 1 pt |
 | `3e.grandeurs` | Vitesse / distance / durée | 1 pt |
+| `3e.expressions` | Valeur d'une expression algébrique | 1 pt |
 | `3e.puissances` | Puissances de 10 (entraînement libre seulement) | — |
 
 **Épreuve blanche** (`/3e/epreuve`) : format exact du DNB — 9 questions

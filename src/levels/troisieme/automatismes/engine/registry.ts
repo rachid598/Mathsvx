@@ -13,6 +13,10 @@ import { perimetresAiresVolumes } from "./generators/perimetresAiresVolumes";
 import { calculLitteral } from "./generators/calculLitteral";
 import { arithmetique } from "./generators/arithmetique";
 import { conversions } from "./generators/conversions";
+import { relatifs } from "./generators/relatifs";
+import { carres } from "./generators/carres";
+import { expressions } from "./generators/expressions";
+import { fractionsDecimaux } from "./generators/fractionsDecimaux";
 
 /**
  * Typologies calibrées sur le corpus exhaustif des sujets 2026 (7 sujets,
@@ -29,7 +33,11 @@ export const GENERATORS_3E: readonly ExerciseGenerator[] = [
   grandeurs,
   perimetresAiresVolumes,
   fractions,
+  fractionsDecimaux,
+  relatifs,
+  carres,
   equations,
+  expressions,
   calculLitteral,
   arithmetique,
   conversions,
@@ -84,15 +92,14 @@ export const EXAM_DURATION_MS = 20 * 60 * 1000;
 
 /**
  * Épreuve blanche au format exact du DNB : 9 questions / 6 points =
- * 6 questions à 0,5 pt (une par typologie du vivier) + 3 questions à 1 pt
- * tirées parmi les 6 typologies « lourdes ». Ordre mélangé comme dans les
+ * 6 questions à 0,5 pt + 3 questions à 1 pt, chacune tirée dans une
+ * typologie différente de son vivier. Ordre mélangé comme dans les
  * sujets réels.
  */
 export function buildExamSession(): ExamQuestion[] {
-  const half = EXAM_POOL_HALF.map((g) => ({
-    exercise: generateExercise(g),
-    points: g.points,
-  }));
+  const half = shuffle([...EXAM_POOL_HALF])
+    .slice(0, 6)
+    .map((g) => ({ exercise: generateExercise(g), points: g.points }));
   const full = shuffle([...EXAM_POOL_FULL])
     .slice(0, 3)
     .map((g) => ({ exercise: generateExercise(g), points: g.points }));
