@@ -62,7 +62,7 @@ export function replayExercise(exoId: string, seed: string): GeneratedExercise |
   return generator.generate(createRng(`${exoId}:${seed}`), seed);
 }
 
-function shuffle<T>(items: T[]): T[] {
+export function shuffle<T>(items: T[]): T[] {
   for (let i = items.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [items[i], items[j]] = [items[j]!, items[i]!];
@@ -70,14 +70,16 @@ function shuffle<T>(items: T[]): T[] {
   return items;
 }
 
-/** Session d'entraînement libre : toutes les typologies tournent. */
-export function buildSession(length: number): GeneratedExercise[] {
-  const out: GeneratedExercise[] = [];
-  for (let i = 0; i < length; i++) {
-    const generator = GENERATORS_3E[i % GENERATORS_3E.length]!;
-    out.push(generateExercise(generator));
-  }
-  return shuffle(out);
+// Les thèmes absents de la dernière série complète passent en premier.
+// Deux séries successives de dix couvrent donc les dix-sept thèmes.
+export function buildSession(length: number, previous: readonly string[] = []): GeneratedExercise[] {
+  const recent = new Set(previous);
+  const topics = [...GENERATORS_3E];
+  const order = [
+    ...shuffle(topics.filter((g) => !recent.has(g.exoId))),
+    ...shuffle(topics.filter((g) => recent.has(g.exoId))),
+  ];
+  return shuffle(Array.from({ length }, (_, i) => generateExercise(order[i % order.length]!)));
 }
 
 export interface ExamQuestion {

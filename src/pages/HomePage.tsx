@@ -83,9 +83,10 @@ export function HomePage() {
       </Link>
 
       <footer className="mt-auto pt-4 text-center">
-        <Link to="/prof" className="text-xs text-slate-600 hover:text-slate-400">
+        <Link to="/prof" className="text-sm text-slate-400 hover:text-slate-200">
           Mode professeur
         </Link>
+        <p className="mt-2 text-xs text-slate-400">MathsVX · v0.2.0</p>
       </footer>
     </main>
   );

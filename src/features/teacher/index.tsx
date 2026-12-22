@@ -30,7 +30,7 @@ import { QrScanner } from "./QrScanner";
  * jsQR, tableau de bord) n'est jamais téléchargé par un élève.
  *
  * Modèle : chaque professeur gère ses classes sur SON appareil. Il scanne
- * les QR de résultats de ses élèves (en classe, sans réseau) ; chaque scan
+ * les QR de résultats de ses élèves (en classe, sans réseau) ; seul un bilan plus récent
  * remplace l'instantané précédent de l'élève. Aucune donnée ne quitte
  * l'appareil, export CSV local pour le carnet de notes.
  */
@@ -209,7 +209,7 @@ function TeacherDashboard() {
 }
 
 interface ScanFeedback {
-  kind: "ok" | "unknown";
+  kind: "ok" | "unknown" | "info";
   label: string;
   at: number;
 }
@@ -225,20 +225,29 @@ function TeacherScanPage() {
       );
       return;
     }
-    void upsertScan(snapshot).then(() => {
+    const record = (kind: ScanFeedback["kind"], message: string) => {
+      const row = { kind, label: snapshot.pseudonym + " · " + message, at: Date.now() };
+      setRecent((rows) => [row, ...rows].slice(0, 5));
+    };
+    void (async () => {
+      const { decision: initial, current } = await upsertScan(snapshot);
+      let decision = initial;
+      const incoming = snapshotTotals(snapshot);
+      if (decision === "conflict" && current) {
+        const previous = snapshotTotals(current);
+        const replace = window.confirm(
+          snapshot.pseudonym + " · Deux bilans datés du même instant. Remplacer " +
+          previous.success + "/" + previous.attempts + " par " +
+          incoming.success + "/" + incoming.attempts + " ?",
+        );
+        if (!replace) return record("info", "Bilan conservé");
+        decision = (await upsertScan(snapshot, true)).decision;
+      }
+      if (decision === "older") return record("info", "QR plus ancien, bilan conservé");
+      if (decision !== "saved") return record("info", "Bilan déjà enregistré");
       navigator.vibrate?.(120);
-      const { attempts } = snapshotTotals(snapshot);
-      setRecent((r) =>
-        [
-          {
-            kind: "ok" as const,
-            label: `${snapshot.pseudonym} (${snapshot.classCode ?? "sans classe"}) — ${attempts} questions`,
-            at: Date.now(),
-          },
-          ...r,
-        ].slice(0, 5),
-      );
-    });
+      record("ok", (snapshot.classCode ?? "sans classe") + " · " + incoming.attempts + " questions");
+    })().catch(() => record("unknown", "Enregistrement impossible, réessaie."));
   }, []);
 
   return (
@@ -259,15 +268,17 @@ function TeacherScanPage() {
           <p
             key={f.at}
             className={
-              f.kind === "ok"
+              f.kind === "info"
+                ? "text-sm text-slate-300"
+                : f.kind === "ok"
                 ? "flex items-center gap-2 rounded-md bg-success-500/10 px-3 py-2 text-sm text-success-400"
                 : "flex items-center gap-2 rounded-md bg-danger-500/10 px-3 py-2 text-sm text-danger-400"
             }
           >
             {f.kind === "ok" ? (
               <CheckCircle2 className="size-4 shrink-0" />
-            ) : (
-              <XCircle className="size-4 shrink-0" />
+            ) : f.kind === "info" ? null : (
+                <XCircle className="size-4 shrink-0" />
             )}
             {f.label}
           </p>

@@ -1,18 +1,32 @@
 import { getDb } from "@/core/store/db";
 import { scanKey, type StudentSnapshot, type TeacherScan } from "@/core/types/teacher";
 
-/**
- * Stockage local du mode professeur — même philosophie local-first que le
- * côté élève : tout vit sur l'appareil du prof, chaque prof gère ses
- * classes. Un re-scan du même élève (même classe/pseudo) remplace
- * l'instantané : les stats étant cumulatives côté élève, le plus récent
- * contient toujours l'historique complet — l'upsert est donc idempotent.
- */
-export async function upsertScan(snapshot: StudentSnapshot): Promise<TeacherScan> {
+export type ScanDecision = "saved" | "older" | "duplicate" | "conflict";
+
+export function compareScan(current: TeacherScan | undefined, incoming: StudentSnapshot): ScanDecision {
+  if (!current) return "saved";
+  const delta = Date.parse(incoming.capturedAt) - Date.parse(current.capturedAt);
+  if (delta !== 0) return delta > 0 ? "saved" : "older";
+  const entries = Object.entries(incoming.stats);
+  const same = entries.length === Object.keys(current.stats).length &&
+    entries.every(([key, pair]) =>
+      pair[0] === current.stats[key]?.[0] && pair[1] === current.stats[key]?.[1]);
+  return same ? "duplicate" : "conflict";
+}
+
+// On relit dans la transaction, même après confirmation d'un conflit.
+export async function upsertScan(snapshot: StudentSnapshot, replaceConflict = false) {
   const db = await getDb();
-  const scan: TeacherScan = { ...snapshot, scannedAt: new Date().toISOString() };
-  await db.put("teacherScans", scan, scanKey(snapshot));
-  return scan;
+  const tx = db.transaction("teacherScans", "readwrite");
+  const key = scanKey(snapshot);
+  const current = await tx.store.get(key);
+  let decision = compareScan(current, snapshot);
+  if (decision === "conflict" && replaceConflict) decision = "saved";
+  if (decision === "saved") {
+    await tx.store.put({ ...snapshot, scannedAt: new Date().toISOString() }, key);
+  }
+  await tx.done;
+  return { decision, current };
 }
 
 export async function getAllScans(): Promise<TeacherScan[]> {

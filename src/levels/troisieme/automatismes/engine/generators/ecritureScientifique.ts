@@ -1,5 +1,5 @@
 import { parseNumericInput } from "@/components/NumericInput";
-import { frLatexNumber, frSpeechNumber, nearlyEqual } from "../mathUtils";
+import { frLatexNumber, nearlyEqual } from "../mathUtils";
 import type { ExerciseGenerator, GeneratedExercise } from "../types";
 
 /**
@@ -24,11 +24,13 @@ export const ecritureScientifique: ExerciseGenerator = {
       : rng.int(101, 999) / 100; // ex: 5,43
     const big = rng.bool();
     const exponent = big ? rng.int(3, 8) : -rng.int(3, 7);
-    const value = digits * 10 ** exponent;
-
-    // Reconstruit l'écriture décimale exacte sans erreurs de flottants.
-    const valueLatex = frLatexNumber(Number(value.toPrecision(12)));
-    const valueSpeech = frSpeechNumber(Number(value.toPrecision(12)));
+    // Une conversion en Number réintroduirait la notation « e-7 ».
+    const significant = String(digits).replace(".", "");
+    const decimal = big
+      ? significant.padEnd(exponent + 1, "0")
+      : "0." + "0".repeat(-exponent - 1) + significant;
+    const valueLatex = big ? frLatexNumber(Number(decimal)) : decimal.replace(".", "{,}");
+    const valueSpeech = decimal.replace(".", " virgule ");
 
     const expectedMantissa = digits;
     const expectedExponent = exponent;

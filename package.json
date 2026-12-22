@@ -2,11 +2,12 @@
   "name": "mathsvx",
   "description": "PWA d'entraînement aux automatismes de mathématiques (collège, 6e-3e). Local-first, hors-ligne, 100% anonyme.",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:pages": "npm run build -- --base /Mathsvx/ && node scripts/pages.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run"

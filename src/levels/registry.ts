@@ -45,7 +45,7 @@ export const LEVELS: readonly LevelDefinition[] = [
     id: "3e",
     label: "Troisième",
     path: "/3e",
-    description: "Automatismes du Brevet — session 2026",
+    description: "Automatismes, défi en 6 questions et épreuve blanche",
     available: true,
   },
 ];

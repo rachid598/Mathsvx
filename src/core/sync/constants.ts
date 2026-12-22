@@ -1,11 +1,5 @@
-/**
- * Chemin du endpoint de collecte des événements. Même origine que la PWA :
- * le service worker peut ainsi intercepter les POST échoués et les rejouer
- * via la Background Sync API (voir src/sw.ts). Le backend attendu est un
- * simple ingest append-only qui dédoublonne sur `event.id` puis exécute le
- * même reducer que le client.
- */
-export const SYNC_ENDPOINT = "/api/sync/events";
-
-/** Nom de la file Background Sync — partagé conceptuellement avec src/sw.ts. */
+// Sans serveur configuré, les sauvegardes restent exclusivement locales.
+const endpoint = import.meta.env.VITE_SYNC_ENDPOINT as string | undefined;
+export const SYNC_ENDPOINT = endpoint && /^\/[\w./-]+$/.test(endpoint) && !endpoint.startsWith("//")
+  ? endpoint : null;
 export const SYNC_QUEUE_NAME = "mathsvx-event-sync";

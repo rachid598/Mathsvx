@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "@/lib/rng";
-import { parseNumericInput } from "@/components/NumericInput";
+import { numericError, parseNumericInput } from "@/components/NumericInput";
 import { gcd } from "./mathUtils";
 import {
   buildExamSession,
@@ -53,6 +53,7 @@ describe.each(GENERATORS_3E.map((g) => [g.exoId, g] as const))("%s", (_exoId, ge
           const value = exo.expected[field.key];
           expect(value, `champ ${field.key} sans réponse attendue`).toBeDefined();
           expect(parseNumericInput(value!)).not.toBeNull();
+          expect(numericError(value!, field.kind, field.key)).toBeNull();
         }
         expect(exo.check(exo.expected)).toBe(true);
         // Une réponse vide ne doit jamais passer.

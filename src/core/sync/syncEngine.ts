@@ -2,56 +2,36 @@ import { getUnsyncedEvents, markEventsSynced } from "@/core/store/eventLog";
 import { SYNC_ENDPOINT } from "@/core/sync/constants";
 import type { SyncBatchPayload } from "@/core/types/events";
 
-/**
- * Moteur de synchronisation "outbox" — côté fenêtre.
- *
- * Architecture à deux étages :
- *
- *  1. (ici) L'app tente un POST du batch d'événements non synchronisés dès
- *     qu'une opportunité se présente : retour du réseau (`online`), retour
- *     au premier plan (`visibilitychange`), ou après chaque exercice.
- *     Sur un 200, elle tamponne `syncedAt` localement.
- *
- *  2. (src/sw.ts) Si le POST échoue — Wi-Fi de la classe saturé, mode
- *     avion — le service worker capture la requête dans une file
- *     BackgroundSyncQueue persistée en IndexedDB et la rejoue quand le
- *     navigateur signale le retour du réseau, MÊME SI L'ONGLET EST FERMÉ.
- *
- * L'idempotence par `event.id` rend le recouvrement des deux étages
- * inoffensif : si le SW rejoue un batch que la fenêtre a déjà envoyé (ou
- * inversement), le serveur dédoublonne et l'état reste identique.
- * `syncedAt` restant localement à null après un envoi SW-only est assumé :
- * le prochain passage de trySyncNow() ré-enverra ces événements, et le
- * serveur les ignorera. Aucune donnée ne peut être perdue ni comptée deux fois.
- */
+export function acknowledgedIds(payload: unknown, sent: readonly string[]): string[] {
+  if (!payload || typeof payload !== "object" || !("acceptedIds" in payload)) return [];
+  const ids = payload.acceptedIds;
+  if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) return [];
+  const accepted = new Set(ids);
+  return sent.filter((id) => accepted.has(id));
+}
+
+// Un code HTTP ne suffit pas. Seuls les identifiants explicitement
+// acquittés dans le lot en cours sortent de la liste des envois à faire.
 export async function trySyncNow(): Promise<void> {
-  if (typeof navigator !== "undefined" && !navigator.onLine) return;
-
-  const pending = await getUnsyncedEvents();
-  if (pending.length === 0) return;
-
-  const payload: SyncBatchPayload = { events: pending };
-
+  if (!SYNC_ENDPOINT || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
   try {
-    const res = await fetch(SYNC_ENDPOINT, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
-      // Pas de cookies, pas d'identifiants : le payload est déjà pseudonyme.
-      credentials: "omit",
-    });
-
-    // 202 = le SW a mis la requête en file Background Sync (offline détecté
-    // au niveau fetch). On ne tamponne pas : le serveur n'a rien acquitté.
-    if (res.status === 200) {
-      await markEventsSynced(
-        pending.map((e) => e.id),
-        new Date().toISOString(),
-      );
+    const pending = await getUnsyncedEvents();
+    for (let i = 0; i < pending.length; i += 100) {
+      const events = pending.slice(i, i + 100);
+      const payload: SyncBatchPayload = { events };
+      const res = await fetch(SYNC_ENDPOINT, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+        credentials: "omit",
+        redirect: "error",
+      });
+      if (res.status !== 200 || res.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") return;
+      const ids = acknowledgedIds(await res.json(), events.map((e) => e.id));
+      if (ids.length) await markEventsSynced(ids, new Date().toISOString());
     }
   } catch {
-    // Réseau coupé net avant même l'interception SW : silencieux, on
-    // retentera au prochain signal. L'app reste 100% fonctionnelle.
+    // Réseau coupé ou réponse illisible. Le journal reste disponible.
   }
 }
 
@@ -59,7 +39,7 @@ let started = false;
 
 /** Branche les déclencheurs opportunistes de sync. Appelé une fois au boot. */
 export function startSyncEngine(): void {
-  if (started || typeof window === "undefined") return;
+  if (!SYNC_ENDPOINT || started || typeof window === "undefined") return;
   started = true;
 
   window.addEventListener("online", () => void trySyncNow());

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useProfileStore } from "@/state/useProfileStore";
 import { useSettingsStore } from "@/state/useSettingsStore";
@@ -33,16 +33,25 @@ function SplashFallback() {
 }
 
 export default function App() {
+  const [blocked, setBlocked] = useState(false);
   const profileHydrated = useProfileStore((s) => s.hydrated);
   const profile = useProfileStore((s) => s.profile);
   const bootstrapProfile = useProfileStore((s) => s.bootstrap);
   const bootstrapSettings = useSettingsStore((s) => s.bootstrap);
 
   useEffect(() => {
+    const onBlocked = () => setBlocked(true);
+    window.addEventListener("mathsvx:blocked", onBlocked);
     void bootstrapProfile();
     void bootstrapSettings();
+    return () => window.removeEventListener("mathsvx:blocked", onBlocked);
   }, [bootstrapProfile, bootstrapSettings]);
 
+  if (blocked && !profileHydrated) {
+    return <p role="status" className="mx-auto max-w-md p-6">
+      Ferme les autres onglets MathsVX pour terminer la mise à jour de ta sauvegarde.
+    </p>;
+  }
   if (!profileHydrated) return <SplashFallback />;
 
   // Premier lancement : génération locale de l'identité anonyme avant tout.

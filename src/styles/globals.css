@@ -81,6 +81,17 @@ body {
   font-size: 1.15em;
 }
 
+/* Les formules longues défilent dans la carte sur les petits écrans. */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25em;
+}
+.katex-display > .katex {
+  width: max-content;
+  min-width: 100%;
+}
+
 /* Ceinture et bretelles : même si un type="number" se glissait un jour dans
    le code, aucune flèche d'incrémentation native ne doit apparaître. */
 input[type="number"]::-webkit-outer-spin-button,

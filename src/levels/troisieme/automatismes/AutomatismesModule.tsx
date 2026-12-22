@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MathText } from "@/components/MathText";
-import { uuid } from "@/lib/uuid";
+import { getDb } from "@/core/store/db";
+import { makeAttempt } from "./attempt";
 import { appendEvent, getAggregatedStats } from "@/core/store/eventLog";
 import { trySyncNow } from "@/core/sync/syncEngine";
 import { useProfileStore } from "@/state/useProfileStore";
-import type { AggregatedStats, ExerciseAttemptEvent } from "@/core/types/events";
+import type { AggregatedStats } from "@/core/types/events";
 import { buildSession, GENERATORS_3E } from "./engine/registry";
 import { ExerciseCard, type ExerciseResult } from "./components/ExerciseCard";
 import type { GeneratedExercise } from "./engine/types";
@@ -26,53 +27,41 @@ type Phase =
     }
   | { name: "summary"; score: number; total: number };
 
-/**
- * Module "Automatismes 3e" — questions flash façon DNB session 2026.
- *
- * Flux local-first intégral : chaque validation écrit un événement
- * immuable dans IndexedDB (0 ms de latence perçue, aucune dépendance
- * réseau), puis offre opportunistement le batch au moteur de sync. En mode
- * avion, l'événement attend sagement dans le log ; le service worker le
- * livrera au retour du réseau.
- */
+/** Le bilan personnel couvre toutes les classes du profil. */
 export function AutomatismesModule() {
   const profile = useProfileStore((s) => s.profile);
-  const [phase, setPhase] = useState<Phase>(() => ({
-    name: "question",
-    index: 0,
-    session: buildSession(SESSION_LENGTH),
-    score: 0,
-  }));
+  const [phase, setPhase] = useState<Phase | null>(null);
   const [stats, setStats] = useState<AggregatedStats | null>(null);
+  const [error, setError] = useState(false);
+  const busy = useRef(false);
 
+  const restart = useCallback(async () => {
+    if (!profile) return;
+    const previous = await (await getDb()).get("rotations", profile.studentId);
+    setPhase({ name: "question", index: 0, session: buildSession(SESSION_LENGTH, previous), score: 0 });
+  }, [profile]);
+
+  useEffect(() => { void restart(); }, [restart]);
   useEffect(() => {
-    void getAggregatedStats().then(setStats);
-  }, [phase.name]);
+    if (profile && phase?.name === "summary") void getAggregatedStats(profile.studentId).then(setStats);
+  }, [profile, phase?.name]);
 
   const handleSubmit = useCallback(
-    (result: ExerciseResult) => {
-      if (phase.name !== "question" || !profile) return;
-
-      // 1. Écriture locale immédiate — append-only, jamais un update de score.
-      const event: ExerciseAttemptEvent = {
-        id: uuid(),
-        type: "exercise_attempt",
-        studentId: profile.studentId,
-        classCode: profile.classCode,
-        exoId: result.exercise.exoId,
-        seed: result.exercise.seed,
-        status: result.correct ? "success" : "fail",
-        answerGiven: JSON.stringify(result.answers),
-        expectedAnswer: JSON.stringify(result.exercise.expected),
-        durationMs: result.durationMs,
-        createdAt: new Date().toISOString(),
-        syncedAt: null,
-      };
-      void appendEvent(event).then(() => {
-        // 2. Opportuniste et non bloquant : l'UI n'attend JAMAIS le réseau.
+    async (result: ExerciseResult) => {
+      if (phase?.name !== "question" || !profile || busy.current) return;
+      busy.current = true;
+      const completed = phase.index + 1 === phase.session.length;
+      try {
+        await appendEvent(makeAttempt(profile, result),
+          completed ? phase.session.map((q) => q.exoId) : undefined);
+        setError(false);
         void trySyncNow();
-      });
-
+      } catch {
+        setError(true);
+        return;
+      } finally {
+        busy.current = false;
+      }
       setPhase({
         name: "feedback",
         index: phase.index,
@@ -85,7 +74,7 @@ export function AutomatismesModule() {
   );
 
   const next = useCallback(() => {
-    if (phase.name !== "feedback") return;
+    if (phase?.name !== "feedback") return;
     const nextIndex = phase.index + 1;
     if (nextIndex >= phase.session.length) {
       setPhase({ name: "summary", score: phase.score, total: phase.session.length });
@@ -99,16 +88,7 @@ export function AutomatismesModule() {
     }
   }, [phase]);
 
-  const restart = useCallback(() => {
-    setPhase({
-      name: "question",
-      index: 0,
-      session: buildSession(SESSION_LENGTH),
-      score: 0,
-    });
-  }, []);
-
-  if (!profile) return null;
+  if (!profile || !phase) return null;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-5">
@@ -126,6 +106,7 @@ export function AutomatismesModule() {
         )}
       </header>
 
+      {error && <p role="alert">Sauvegarde impossible. Vérifie l’espace disponible et réessaie.</p>}
       {phase.name === "question" && (
         <ExerciseCard exercise={phase.session[phase.index]!} onSubmit={handleSubmit} />
       )}
@@ -146,7 +127,9 @@ export function AutomatismesModule() {
   );
 }
 
-function FeedbackCard({ result, onNext }: { result: ExerciseResult; onNext: () => void }) {
+export function FeedbackCard({ result, onNext, last }: {
+  result: ExerciseResult; onNext: () => void; last?: boolean;
+}) {
   return (
     <Card
       className={
@@ -176,7 +159,7 @@ function FeedbackCard({ result, onNext }: { result: ExerciseResult; onNext: () =
         </div>
 
         <Button size="lg" className="w-full" onClick={onNext} autoFocus>
-          Question suivante
+          {last ? "Voir mon bilan" : "Question suivante"}
         </Button>
       </CardContent>
     </Card>
@@ -236,7 +219,10 @@ function SummaryCard({
           </div>
         )}
 
-        <Button size="lg" className="w-full" onClick={onRestart}>
+        <Button asChild size="lg" className="w-full px-3">
+          <Link to="/3e/defi">Mon défi en 6 questions</Link>
+        </Button>
+        <Button size="lg" variant="outline" className="w-full" onClick={onRestart}>
           <RotateCcw /> Nouvelle session
         </Button>
       </CardContent>

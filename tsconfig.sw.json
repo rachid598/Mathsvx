@@ -4,6 +4,7 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.sw.tsbuildinfo",
     "target": "ES2022",
     "lib": ["ES2023", "WebWorker"],
+    "types": ["vite/client"],
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "Bundler",
@@ -18,5 +19,5 @@
       "@/*": ["src/*"]
     }
   },
-  "include": ["src/sw.ts"]
+  "include": ["src/sw.ts", "src/core/sync/constants.ts"]
 }

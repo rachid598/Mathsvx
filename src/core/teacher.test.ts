@@ -1,3 +1,4 @@
+import { compareScan } from "@/core/store/teacherRepo";
 import { describe, expect, it } from "vitest";
 import {
   decodeSnapshot,
@@ -78,4 +79,17 @@ describe("encodeSnapshot / decodeSnapshot (payload QR)", () => {
     expect(text.length).toBeLessThan(1024);
     expect(decodeSnapshot(text)).not.toBeNull();
   });
+});
+
+it("privilégie la date de capture et distingue les conflits des doublons", () => {
+  const current = {
+    capturedAt: "2026-10-10T11:00:00Z", scannedAt: "2026-10-11T09:00:00Z",
+    classCode: "3EA", pseudonym: "Hibou_42", stats: { "3e.relatifs": [10, 8] as const },
+  };
+  expect(compareScan(undefined, current)).toBe("saved");
+  expect(compareScan(current, { ...current, capturedAt: "2026-10-10T10:00:00Z" })).toBe("older");
+  expect(compareScan(current, { ...current, capturedAt: "2026-10-10T13:00:00+02:00" })).toBe("duplicate");
+  const lower = { ...current, stats: { "3e.relatifs": [12, 8] as const } };
+  expect(compareScan(current, lower)).toBe("conflict");
+  expect(compareScan(current, { ...lower, capturedAt: "2026-10-10T11:01:00Z" })).toBe("saved");
 });

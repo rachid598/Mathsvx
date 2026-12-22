@@ -3,7 +3,7 @@ import { Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { MathText } from "@/components/MathText";
-import { NumericInput } from "@/components/NumericInput";
+import { NumericInput, numericError } from "@/components/NumericInput";
 import { speak } from "@/core/speech/speak";
 import { useSettingsStore } from "@/state/useSettingsStore";
 import type { GeneratedExercise } from "../engine/types";
@@ -49,7 +49,7 @@ export function ExerciseCard({ exercise, onSubmit }: ExerciseCardProps) {
     ? selectedChoice !== null
     : exercise.fields.every((f) => {
         const v = (answers[f.key] ?? "").trim();
-        return v !== "" && v !== "-";
+        return numericError(v, f.kind, f.key) === null;
       });
 
   const submit = () => {
@@ -127,29 +127,42 @@ export function ExerciseCard({ exercise, onSubmit }: ExerciseCardProps) {
               ))}
             </div>
           ) : (
-            exercise.fields.map((field, idx) => (
-              <div key={field.key} className="space-y-1.5">
-                <label
-                  htmlFor={`field-${field.key}`}
-                  className="text-xs font-medium text-slate-400"
-                >
-                  {field.label}
-                </label>
-                <div className="flex items-center gap-3">
-                  {field.prefixLatex && (
-                    <MathText latex={field.prefixLatex} className="shrink-0 text-slate-300" />
+            exercise.fields.map((field, idx) => {
+              const value = answers[field.key] ?? "";
+              const error = value && !/^[-−]$/.test(value)
+                ? numericError(value, field.kind, field.key)
+                : null;
+              return (
+                <div key={field.key} className="space-y-1.5">
+                  <label
+                    htmlFor={`field-${field.key}`}
+                    className="text-xs font-medium text-slate-400"
+                  >
+                    {field.label}
+                  </label>
+                  <div className="flex items-center gap-3">
+                    {field.prefixLatex && (
+                      <MathText latex={field.prefixLatex} className="shrink-0 text-slate-300" />
+                    )}
+                    <NumericInput
+                      id={`field-${field.key}`}
+                      ref={idx === 0 ? firstFieldRef : undefined}
+                      kind={field.kind}
+                      value={value}
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? "error-" + field.key : undefined}
+                      onValueChange={(v) => setAnswers((a) => ({ ...a, [field.key]: v }))}
+                      placeholder="…"
+                    />
+                  </div>
+                  {error && (
+                    <p id={"error-" + field.key} role="status" className="text-sm text-danger-400">
+                      {error}
+                    </p>
                   )}
-                  <NumericInput
-                    id={`field-${field.key}`}
-                    ref={idx === 0 ? firstFieldRef : undefined}
-                    kind={field.kind}
-                    value={answers[field.key] ?? ""}
-                    onValueChange={(v) => setAnswers((a) => ({ ...a, [field.key]: v }))}
-                    placeholder="…"
-                  />
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
 
           <Button type="submit" size="lg" className="w-full" disabled={!canSubmit}>

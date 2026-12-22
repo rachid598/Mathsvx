@@ -2,8 +2,16 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { AppEvent } from "@/core/types/events";
 import type { AnonymousProfile, AccessibilitySettings } from "@/core/types/profile";
 import type { TeacherScan } from "@/core/types/teacher";
+import type { ExamState, ChallengeAttempt } from "@/core/types/activity";
 
 interface MathsVXSchema extends DBSchema {
+  exams: { key: string; value: ExamState };
+  rotations: { key: string; value: string[] };
+  challenges: {
+    key: string;
+    value: ChallengeAttempt;
+    indexes: { "by-student": string };
+  };
   events: {
     key: string;
     value: AppEvent;
@@ -26,12 +34,19 @@ interface MathsVXSchema extends DBSchema {
 }
 
 const DB_NAME = "mathsvx-db";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBPDatabase<MathsVXSchema>> | null = null;
 
 export function getDb(): Promise<IDBPDatabase<MathsVXSchema>> {
   dbPromise ??= openDB<MathsVXSchema>(DB_NAME, DB_VERSION, {
+    blocked() {
+      window.dispatchEvent(new Event("mathsvx:blocked"));
+    },
+    blocking() {
+      void dbPromise?.then((db) => db.close());
+      dbPromise = null;
+    },
     upgrade(db, oldVersion) {
       if (oldVersion < 1) {
         const events = db.createObjectStore("events", { keyPath: "id" });
@@ -47,6 +62,12 @@ export function getDb(): Promise<IDBPDatabase<MathsVXSchema>> {
       }
       if (oldVersion < 2) {
         db.createObjectStore("teacherScans");
+      }
+      if (oldVersion < 3) {
+        db.createObjectStore("exams");
+        db.createObjectStore("rotations");
+        db.createObjectStore("challenges", { keyPath: "id" })
+          .createIndex("by-student", "studentId");
       }
     },
   });

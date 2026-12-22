@@ -8,7 +8,7 @@ import "@/styles/globals.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <App />
     </BrowserRouter>
   </StrictMode>,
@@ -21,7 +21,7 @@ startSyncEngine();
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js", { scope: "/" })
+      .register(import.meta.env.BASE_URL + "sw.js", { scope: import.meta.env.BASE_URL })
       .then((registration) => watchForUpdates(registration))
       .catch((err) => console.error("Échec d'enregistrement du service worker :", err));
   });

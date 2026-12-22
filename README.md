@@ -1,9 +1,42 @@
-# MathsVX — PWA d'automatismes de mathématiques (collège)
+# MathsVX · 0.2.0
 
-PWA d'entraînement aux **automatismes** de mathématiques (questions flash du
-Brevet), conçue **local-first** : elle fonctionne à 100 % en mode avion et
-dans une classe de 30 élèves sur un Wi-Fi saturé. Premier module livré :
-**3e — Automatismes DNB session 2026**.
+[Ouvrir MathsVX](https://rachid598.github.io/Mathsvx/) · [Essayer le défi](https://rachid598.github.io/Mathsvx/3e/defi/) · [Mode professeur](https://rachid598.github.io/Mathsvx/prof/)
+
+Application d’entraînement aux automatismes de mathématiques de 3ᵉ. Après
+un premier chargement et la mise en cache des ressources, les exercices
+et les bilans sont disponibles hors connexion.
+
+## Nouveautés de la version 0.2.0
+
+- **Mon défi en 6 questions** reprend deux erreurs du profil dans la classe
+  active, puis propose deux variantes et deux thèmes peu travaillés.
+  Si l’historique est insuffisant, des questions d’échauffement complètent
+  la première étape. Les réponses aux défis guident les prochains tirages
+  et restent séparées des statistiques d’entraînement et du QR.
+- **Entraînement libre** en séries de dix thèmes distincts. Deux séries
+  complètes successives couvrent les 17 thèmes du programme.
+- **Épreuve blanche** avec reprise automatique des réponses validées et de
+  la question en cours. Les vingt minutes s’écoulent même si l’onglet est fermé.
+  Toute reprise après l’échéance affiche le bilan.
+- Les saisies invalides restent visibles et sont expliquées. Les petites
+  valeurs à convertir en écriture scientifique restent en notation décimale
+  dans les énoncés affichés et lus.
+- Le QR est limité à la classe active. Le tableau professeur conserve le
+  bilan le plus récent, y compris si un QR plus ancien est scanné ensuite.
+
+## Conservation des données
+
+La mise à jour de la base IndexedDB `mathsvx-db` vers la version 3 ajoute
+les espaces de stockage `rotations`, `exams` et `challenges`. Les profils,
+réglages, tentatives et bilans scannés existants sont conservés sans
+réécriture. Les essais sans classe restent visibles dans le bilan personnel.
+Les QR au format `MVX1:` restent lisibles. Un ancien QR déjà agrégé ne
+permet pas de reconstituer la classe de chaque réponse. Regénérer le QR
+depuis le profil d’origine pour obtenir le détail de la classe active.
+
+Les données sont locales au navigateur et à l’origine du site. Une installation
+sur un autre domaine ne récupère pas automatiquement les données du précédent.
+Fermer les autres onglets de l’ancienne version si la mise à jour est en attente.
 
 ## Stack
 
@@ -67,24 +100,22 @@ dans une classe de 30 élèves sur un Wi-Fi saturé. Premier module livré :
                         └── equations.ts
 ```
 
-## Architecture local-first & synchronisation idempotente
+## Stockage local et synchronisation facultative
 
-1. **Écriture locale immédiate** : chaque validation d'exercice ajoute un
-   événement **immuable** (`ExerciseAttemptEvent`) dans IndexedDB via
-   `db.add` (une collision d'id lève une erreur : l'append-only est garanti
-   par le moteur de stockage). Aucun score n'est jamais écrasé — le score
-   est **dérivé** par un reducer pur (`reduceStats`), identique côté serveur.
-2. **Sync à deux étages** :
-   - *Fenêtre* (`syncEngine.ts`) : POST opportuniste du batch non synchronisé
-     (`online`, `visibilitychange`, après chaque exercice).
-   - *Service worker* (`sw.ts`) : les POST échoués vers `/api/sync/events`
-     sont capturés par `BackgroundSyncPlugin` (NetworkOnly) et rejoués au
-     retour du réseau, **même onglet fermé** (rétention 7 jours).
-3. **Idempotence** : chaque événement porte un UUID ; le serveur dédoublonne
-   sur `event.id`. Un batch livré deux fois est un no-op — impossible de
-   corrompre un total.
-4. **Anti-éviction iOS** : `navigator.storage.persist()` est demandé à la fin
-   de l'onboarding (premier signal d'engagement utilisateur).
+Les réponses d’entraînement et d’épreuve sont conservées dans le journal
+`events`. Seul le champ `syncedAt` peut être renseigné après enregistrement.
+L’épreuve écrit la réponse et l’avancement dans une seule transaction.
+
+La publication GitHub Pages fonctionne sans serveur de collecte. Pour une
+installation dotée d’un serveur sur la même origine, définir par exemple
+`VITE_SYNC_ENDPOINT=/api/sync/events` avant la compilation. Le client envoie
+des lots de 100 événements au maximum. Le serveur doit dédupliquer par
+`event.id` puis renvoyer en HTTP 200 du JSON de la forme
+`{"acceptedIds":["id-1","id-2"]}`, y compris pour les identifiants déjà
+enregistrés. Seuls les identifiants du lot ainsi confirmés sont acquittés.
+Les erreurs, les réponses HTML et les confirmations incomplètes laissent
+les autres tentatives en attente. Le service worker peut rejouer un envoi
+réseau interrompu lorsque la collecte est configurée.
 
 ## RGPD
 
@@ -96,7 +127,7 @@ interception. Le suivi professeur repose sur le couple (code classe, pseudo).
 ## Ergonomie mobile
 
 - Saisie : `type="text"` + `inputmode="numeric"` (entiers) ou
-  `inputmode="decimal"` (décimaux/relatifs) — jamais de clavier texte ni de
+  `inputmode="decimal"` (décimaux) — jamais de clavier texte ni de
   flèches de `type="number"`. Signe saisi via bouton ± (les pavés iOS/Android
   n'exposent pas la touche moins).
 - Accessibilité : commutateur police dyslexie (attribut `data-a11y-font` sur
@@ -151,27 +182,26 @@ s'active JAMAIS au milieu d'une session. L'app affiche une bannière
 « Mettre à jour » (`UpdateToast`), l'activation et le rechargement ne se
 font que sur action de l'utilisateur.
 
-## Suivi professeur par QR code (sans serveur)
+## Suivi professeur par QR code
 
-Chaque professeur gère ses classes sur son propre appareil :
+Ouvrir un lien comme [classe 3EA](https://rachid598.github.io/Mathsvx/?classe=3EA)
+sur le navigateur de l’élève. « Montrer mes résultats » présente uniquement les
+tentatives de cette classe. Sans classe active, seuls les essais sans classe
+sont partagés. Le professeur peut scanner ce QR et exporter sa classe en CSV.
+Un doublon ne change rien. Si deux bilans de même date diffèrent, le professeur
+choisit lequel conserver.
 
-- **Élève** (`/partage`) : écran « Montrer mes résultats » — QR code généré
-  localement contenant un instantané des stats agrégées (pseudonyme, code
-  classe, compteurs par typologie ; aucune DCP). Format `MVX1:` versionné
-  et validé (`core/types/teacher.ts`).
-- **Professeur** (`/prof`) : scanner caméra (jsQR, offline, tous
-  navigateurs) + tableau de bord par classe (taux de réussite, point
-  faible par élève) + export CSV pour le carnet de notes. Un re-scan
-  remplace l'instantané précédent (les stats élève étant cumulatives, le
-  scan est idempotent par nature). Chunk lazy : le code prof n'est jamais
-  téléchargé par un élève.
+## GitHub Pages
+
+Exécuter `npm ci`, `npm test` puis `npm run build:pages`. Publier le contenu de
+`dist/`, y compris `.nojekyll`, à la racine de la branche `gh-pages`.
+Le script prépare les entrées HTML des routes pour les liens directs et
+les rechargements sous `/Mathsvx/`. Le manifeste et le service worker sont
+limités à ce chemin. Pour une installation à la racine, utiliser `npm run build`
+et rediriger les routes de l’application vers `index.html`.
 
 ## Feuille de route
 
-- **Backend d'ingestion** (`POST /api/sync/events`, dédoublonnage sur
-  `event.id` + reducer identique au client) : optionnel — utile si l'on
-  veut un jour un suivi longitudinal centralisé ; la file Background Sync
-  côté client est déjà en place et pointe dessus.
 - Générateurs à support visuel (lecture graphique, repérage) : 3 questions
   sur 63 dans le corpus, nécessite un générateur SVG.
 - Ouverture des niveaux 6e/5e/4e (chunks déjà séparés).

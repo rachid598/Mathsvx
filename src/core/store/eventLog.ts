@@ -10,9 +10,14 @@ import {
  * collision d'id lève une erreur au lieu d'écraser — l'append-only est
  * garanti au niveau du moteur de stockage, pas seulement par convention.
  */
-export async function appendEvent(event: AppEvent): Promise<void> {
+export async function appendEvent(event: AppEvent, completedTopics?: string[]): Promise<void> {
   const db = await getDb();
-  await db.add("events", event);
+  const tx = db.transaction(["events", "rotations"], "readwrite");
+  await tx.objectStore("events").add(event);
+  if (completedTopics) {
+    await tx.objectStore("rotations").put(completedTopics, event.studentId);
+  }
+  await tx.done;
 }
 
 /**
@@ -66,6 +71,11 @@ export function reduceStats(events: readonly AppEvent[]): AggregatedStats {
   return stats;
 }
 
-export async function getAggregatedStats(): Promise<AggregatedStats> {
-  return reduceStats(await getAllEvents());
+export function forStudent(events: readonly AppEvent[], studentId: string, classCode?: string | null) {
+  return events.filter((event) => event.studentId === studentId &&
+    (classCode === undefined || (event.classCode ?? null) === classCode));
+}
+
+export async function getAggregatedStats(studentId: string, classCode?: string | null): Promise<AggregatedStats> {
+  return reduceStats(forStudent(await getAllEvents(), studentId, classCode));
 }

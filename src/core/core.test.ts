@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { reduceStats } from "@/core/store/eventLog";
+import { forStudent, reduceStats } from "@/core/store/eventLog";
 import { normalizeClassCode } from "@/core/onboarding/deepLink";
-import { parseNumericInput } from "@/components/NumericInput";
+import { numericError, parseNumericInput } from "@/components/NumericInput";
 import type { ExerciseAttemptEvent } from "@/core/types/events";
 
 function makeEvent(overrides: Partial<ExerciseAttemptEvent>): ExerciseAttemptEvent {
@@ -72,4 +72,26 @@ describe("parseNumericInput (saisie clavier français)", () => {
     expect(parseNumericInput("-")).toBeNull();
     expect(parseNumericInput(".")).toBeNull();
   });
+});
+
+it("sépare le bilan personnel, la classe courante et les essais sans classe", () => {
+  const events = [
+    makeEvent({ classCode: "3EA" }), makeEvent({ classCode: "3EB" }), makeEvent({}),
+    makeEvent({ studentId: "other", classCode: "3EA" }),
+  ];
+  expect(forStudent(events, "s")).toHaveLength(3);
+  expect(forStudent(events, "s", "3EA")).toEqual([events[0]]);
+  expect(forStudent(events, "s", "3EC")).toEqual([]);
+  expect(forStudent(events, "s", null)).toEqual([events[2]]);
+});
+
+it("ne transforme pas une saisie invalide en réponse recevable", () => {
+  expect(numericError("4,5", "relative", "num")).toBeTruthy();
+  expect(numericError("-49", "integer", "den")).toBeTruthy();
+  expect(numericError("0", "integer", "den")).toBeTruthy();
+  expect(numericError("45", "relative", "num")).toBeNull();
+  expect(numericError("49", "integer", "den")).toBeNull();
+  expect(numericError("4,5", "decimal", "value")).toBeNull();
+  expect(parseNumericInput("−8")).toBe(-8);
+  for (const raw of ["1,2.3", "--3", "1e2", "1-2", "0x10"]) expect(parseNumericInput(raw)).toBeNull();
 });

@@ -22,7 +22,7 @@ export default function ShareResultsPage() {
     if (!profile) return;
     let cancelled = false;
     void (async () => {
-      const stats = await getAggregatedStats();
+      const stats = await getAggregatedStats(profile.studentId, profile.classCode);
       const payload = encodeSnapshot(profile, stats);
       const url = await QRCode.toDataURL(payload, {
         errorCorrectionLevel: "M",
@@ -53,6 +53,9 @@ export default function ShareResultsPage() {
 
       <header className="text-center">
         <h1 className="text-xl font-bold">Mes résultats</h1>
+        <p className="mt-1 text-sm text-brand-400">
+          {profile.classCode ? "Uniquement la classe " + profile.classCode : "Essais sans classe"}
+        </p>
         <p className="mt-1 text-sm text-slate-400">
           Montre ce QR code à ton professeur pour qu'il le scanne.
         </p>
